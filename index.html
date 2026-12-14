@@ -315,8 +315,8 @@ send.addEventListener('click',async()=>{
   if(!msg.value.trim()){reply.classList.remove('shake');void reply.offsetWidth;reply.classList.add('shake');msg.focus();return}
   if(send.disabled)return;send.disabled=true;send.textContent='Илгээж байна…';
   try{
-    const r=await fetch('https://formsubmit.co/ajax/pandatengis@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({'Нэр':nm.value.trim()||'(нэргүй)','Захидал':msg.value.trim(),_subject:'💌 Тэнгисээс сайтаас шинэ захидал'+(nm.value.trim()?' — '+nm.value.trim():''),_template:'box',_captcha:'false'})});
-    const j=await r.json().catch(()=>({}));
+    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),20000);const r=await fetch('https://formsubmit.co/ajax/pandatengis@gmail.com',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({'Нэр':nm.value.trim()||'(нэргүй)','Захидал':msg.value.trim(),_subject:'💌 Тэнгисээс сайтаас шинэ захидал'+(nm.value.trim()?' — '+nm.value.trim():''),_template:'box',_captcha:'false'})});
+    clearTimeout(to);const j=await r.json().catch(()=>({}));
     if(!r.ok||String(j.success)==='false')throw new Error(j.message||'fail');
     msg.blur();nm.blur();finish('f/clover.webp','Захидал бичсэнд баярлалаа, үүнийг чамд л гээд өгье, нууц шүү 🤭🍀');
   }catch(err){send.disabled=false;send.textContent='Дахин илгээх'}
