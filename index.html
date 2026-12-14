@@ -30,10 +30,10 @@ body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;user-s
 <div class="stage" id="stage">
 
 <style>
-.glow{position:absolute;left:50%;top:44%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,214,214,.75),rgba(255,214,214,0));will-change:opacity}
+.glow{position:absolute;left:50%;top:44%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,214,214,.75),rgba(255,214,214,0))}
 #hero{display:grid;place-items:center;align-content:center;gap:0}
 .gift{position:relative;width:min(60vw,250px);aspect-ratio:560/517;margin-top:-4vh;will-change:transform}
-.gift img{position:absolute;left:0;width:100%;height:auto;will-change:transform,opacity;-webkit-user-drag:none}
+.gift img{position:absolute;left:0;width:100%;height:auto;-webkit-user-drag:none}
 .gift .box{bottom:0}
 .gift .lid{width:110%;left:-5%;top:-15%}
 .gift .shadow{position:absolute;left:8%;right:8%;bottom:-6%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(92,19,32,.28),rgba(92,19,32,0))}
@@ -46,6 +46,7 @@ body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;user-s
 @keyframes ping{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.6);opacity:0}}
 </style>
 <div class="glow layer" id="glow"></div>
+<canvas id="fxp" class="layer" aria-hidden="true" style="width:100%;height:100%"></canvas>
 <canvas id="fx" class="layer" aria-hidden="true" style="width:100%;height:100%"></canvas>
 <div id="hero" class="layer idle">
   <div class="gift" id="gift">
@@ -80,8 +81,8 @@ body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;user-s
 #clip{position:absolute;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:2}
 #letter{position:absolute;left:50%;top:0;width:min(88vw,360px);color:#3a2414;border-radius:3px;background:radial-gradient(120% 90% at 50% 40%,rgba(255,240,215,.35),rgba(120,80,40,.28)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.015 .5' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),#d6bd97;padding:0;box-shadow:inset 0 0 28px rgba(90,55,25,.35),0 1px 0 rgba(60,30,10,.1),0 24px 48px -22px rgba(60,30,10,.55);font-family:Caveat,cursive;font-size:clamp(21px,5.6vw,24px);line-height:1.27;text-align:left;will-change:transform;opacity:0}
 #letter p{margin:0 0 10px}
-#letter .pg{position:absolute;left:0;top:0;width:100%;padding:24px 24px 18px;will-change:opacity,transform}
-#letter .ln{display:block;will-change:opacity,transform}
+#letter .pg{position:absolute;left:0;top:0;width:100%;padding:24px 24px 18px}
+#letter .ln{display:block}
 #letter .more{font-family:Manrope,sans-serif;font-size:13px;font-weight:600;color:#8a2a3a;text-align:right;margin:4px 0 0}
 #letter .sign{text-align:right;margin:14px 0 0;color:#6b4a35}
 mark{background:linear-gradient(transparent 56%,rgba(214,70,106,.38) 56%,rgba(214,70,106,.38) 92%,transparent 92%) no-repeat 0 0/var(--hw,0%) 100%;color:inherit;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -145,7 +146,7 @@ const eOut=t=>1-Math.pow(1-t,3),eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,eSm=t
 const lerp=(a,b,t)=>a+(b-a)*t;
 const eSoft=t=>-(Math.cos(Math.PI*t)-1)/2*0.35+(t<.5?16*t**5:1-(-2*t+2)**5/2)*0.65;
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
-const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const load=src=>new Promise(r=>{const i=new Image();i.decoding='async';i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(()=>r(i))};i.onerror=()=>r(null);i.src=src});
 const IMG={rose:[],leaf:[],gyp:[],bud:[],petal:[]};
 const add=(k,src)=>load(src).then(m=>m&&IMG[k].push(m));
 const ready=Promise.all([
@@ -156,8 +157,11 @@ const ready=Promise.all([
   ...[0,1,2,3].map(i=>add('petal',`f/p${i}.webp`))
 ]);
 const pick=a=>a[(Math.random()*a.length)|0];
-const fx=$('#fx'),cx=fx.getContext('2d');let W=0,H=0,DPR=1;
-const draw=(img,x,y,s,rot,a=1)=>{if(!img||a<=0.004||s<1)return;const k=s/Math.max(img.width,img.height);cx.globalAlpha=Math.min(a,1);cx.setTransform(DPR*Math.cos(rot),DPR*Math.sin(rot),-DPR*Math.sin(rot),DPR*Math.cos(rot),DPR*x,DPR*y);cx.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k)};
+const fx=$('#fx'),cx=fx.getContext('2d'),fxp=$('#fxp'),cp=fxp.getContext('2d');let W=0,H=0,DPR=1,dirty=true;
+const st=(el,k,v)=>{const c=el.__c||(el.__c={});if(c[k]!==v){c[k]=v;el.style[k]=v}};
+const SC=new Map();const scaled=(img,px)=>{if(!img)return img;const m=Math.max(img.width,img.height);if(px>=m*.9)return img;const key=img.src+'|'+px;let c=SC.get(key);if(!c){const k=px/m;c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);SC.set(key,c)}return c};
+const drawOn=(g,img,x,y,s,rot,a=1)=>{if(!img||a<=0.004||s<1)return;const k=s/Math.max(img.width,img.height);g.globalAlpha=Math.min(a,1);g.setTransform(DPR*Math.cos(rot),DPR*Math.sin(rot),-DPR*Math.sin(rot),DPR*Math.cos(rot),DPR*x,DPR*y);g.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k)};
+const draw=(img,x,y,s,rot,a)=>drawOn(cx,img,x,y,s,rot,a);
 let FL=[],CORN=[],PET=[],built=false,giftC={x:0,y:0};
 const PLAN=[
   {k:'leaf',x:.36,y:.07,s:.30,r:-.9},{k:'leaf',x:.08,y:.38,s:.28,r:.5},{k:'leaf',x:.27,y:.27,s:.24,r:-.2},
@@ -165,24 +169,28 @@ const PLAN=[
   {k:'rose',x:.24,y:.10,s:.25},{k:'rose',x:.07,y:.22,s:.26},{k:'rose',x:.04,y:.04,s:.34},{k:'rose',x:.2,y:.24,s:.2}
 ];
 function build(){
-  const cell=Math.max(Math.min(W,H)/4,82),cols=Math.ceil(W/cell)+1,rows=Math.ceil(H/cell)+1;FL=[];
+  const cell=Math.max(Math.min(W,H)/3.5,92),cols=Math.ceil(W/cell)+1,rows=Math.ceil(H/cell)+1;FL=[];
   const leaves=[],roses=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)roses.push({x:(c+(r%2)*.5)*cell+(Math.random()-.5)*cell*.45,y:r*cell*.9+(Math.random()-.5)*cell*.45,s:cell*(1.3+Math.random()*.35),img:pick(IMG.rose)});
-  const ex=Math.round(roses.length*.25);for(let i=0;i<ex;i++)roses.push({x:Math.random()*W,y:Math.random()*H,s:cell*(1.15+Math.random()*.35),img:pick(IMG.rose)});
-  const nl=Math.round(roses.length*.28);for(let i=0;i<nl;i++)leaves.push({x:Math.random()*W,y:Math.random()*H,s:cell*(1.1+Math.random()*.3),img:pick(IMG.leaf),leaf:1});
+  const ex=Math.round(roses.length*.12);for(let i=0;i<ex;i++)roses.push({x:Math.random()*W,y:Math.random()*H,s:cell*(1.15+Math.random()*.35),img:pick(IMG.rose)});
+  const nl=Math.round(roses.length*.18);for(let i=0;i<nl;i++)leaves.push({x:Math.random()*W,y:Math.random()*H,s:cell*(1.1+Math.random()*.3),img:pick(IMG.leaf),leaf:1});
   FL=leaves.concat(roses);
+  const px=Math.round(cell*1.65*DPR);FL.forEach(f=>{f.img=scaled(f.img,px)});
   const maxD=Math.hypot(W,H);
   FL.forEach(f=>{f.d=Math.hypot(f.x-giftC.x,f.y-giftC.y)/maxD;f.dl=clamp(f.d*.6+Math.random()*.12,0,.48);f.r0=Math.random()*6.28;f.sp=(Math.random()-.5)*2.2;f.ox=(Math.random()-.5)*30;f.oy=(Math.random()-.5)*30});
   const u=Math.min(Math.max(Math.min(W,H)*.72,270),520),C=[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]];
   if(!CORN.length)C.forEach((c,ci)=>PLAN.forEach(p=>CORN.push({...p,ci,img:pick(IMG[p.k]),rr:(Math.random()-.5)*.8,ph:Math.random()*6.28})));
   for(const it of CORN){const [X,Y,sx,sy]=C[it.ci],top=it.ci<2?.86:1;it.tx=X+sx*it.x*u*top;it.ty=Y+sy*it.y*u*top;it.ts=it.s*u*top;const ang=Math.atan2(sy,sx);it.trot=it.k=='rose'?it.rr*3:ang+(it.k=='leaf'?0:Math.PI/2)+it.r+it.rr*.3;it.f=null}
   const used=new Set();
-  for(const c of CORN.filter(c=>c.k=='rose')){let b=null,bd=1e9;for(const f of roses){if(used.has(f))continue;const d=Math.hypot(f.x-c.tx,f.y-c.ty);if(d<bd){bd=d;b=f}}if(b){used.add(b);b.to=c;b.img=c.img}}
-  if(!PET.length)for(let i=0;i<14;i++)PET.push({x:Math.random(),y:Math.random(),s:18+Math.random()*26,img:pick(IMG.petal),r:Math.random()*6.28,vr:(Math.random()-.5)*.6,vy:.012+Math.random()*.02,sw:Math.random()*6.28,flip:Math.random()<.5});
+  for(const it of CORN)it.im=scaled(it.img,Math.round(it.ts*DPR*1.05));
+  for(const c of CORN.filter(c=>c.k=='rose')){let b=null,bd=1e9;for(const f of roses){if(used.has(f))continue;const d=Math.hypot(f.x-c.tx,f.y-c.ty);if(d<bd){bd=d;b=f}}if(b){used.add(b);b.to=c;b.img=c.im}}
+  for(const p of PET)p.im=scaled(p.img,Math.round(p.s*DPR*1.1));
+  dirty=true;
+  if(!PET.length)for(let i=0;i<12;i++)PET.push({x:Math.random(),y:Math.random(),s:18+Math.random()*26,img:pick(IMG.petal),r:Math.random()*6.28,vr:(Math.random()-.5)*.6,vy:.012+Math.random()*.02,sw:Math.random()*6.28,flip:Math.random()<.5});
   built=true;
 }
 function size(){
-  DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;fx.width=W*DPR;fx.height=H*DPR;
+  DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;fx.width=fxp.width=Math.round(W*DPR);fx.height=fxp.height=Math.round(H*DPR);dirty=true;
   const r=$('#box').getBoundingClientRect();giftC={x:r.left+r.width/2,y:r.top+r.height*.35};
   if(IMG.rose.length)build();
   placeLetter();
@@ -213,25 +221,27 @@ function frame(now){
   const Pt=tapped&&s>A_END-.08?1:0;if(Pt!==Ptarget){Ptarget=Pt;Ptw={from:P,t0:now,dur:RM?1:(Pt?5200:4200)}}if(Ptw){const k=clamp((now-Ptw.t0)/Ptw.dur);P=lerp(Ptw.from,Ptarget,eSoft(k));if(k>=1)Ptw=null}
   const pe=eIO(P);
   const h=eSm(seg(a,0,.22));
-  from.style.opacity=1-h;from.style.transform=`translateY(${h*30}px)`;
-  cue.style.opacity=1-eSm(seg(a,0,.08));
+  st(from,'opacity',1-h);from.style.transform=`translateY(${h*30}px)`;
+  st(cue,'opacity',1-eSm(seg(a,0,.08)));
   hero.classList.toggle('idle',a<.002);
   const lo=eOut(seg(a,.02,.34));
-  lid.style.transform=`translate(${lo*40}px,${-lo*H*.42}px) rotate(${-lo*28}deg)`;lid.style.opacity=1-eSm(seg(a,.22,.36));
+  lid.style.transform=`translate(${lo*40}px,${-lo*H*.42}px) rotate(${-lo*28}deg)`;st(lid,'opacity',1-eSm(seg(a,.22,.36)));
   const bo=eSm(seg(a,.28,.6));
-  box.style.transform=`translateY(${bo*40}px) scale(${1-bo*.25})`;box.style.opacity=1-bo;gsh.style.opacity=1-bo;
-  glow.style.opacity=1-eSm(seg(a,.3,.8))*.6;
+  box.style.transform=`translateY(${bo*40}px) scale(${1-bo*.25})`;st(box,'opacity',1-bo);st(gsh,'opacity',1-bo);
+  st(glow,'opacity',1-eSm(seg(a,.3,.8))*.6);
+  const moving=!!(tw||Ptw)||dirty;dirty=!!(tw||Ptw);
+  cp.setTransform(1,0,0,1,0,0);cp.clearRect(0,0,fxp.width,fxp.height);
+  if(built&&!RM)for(const p of PET){p.y+=p.vy*dt/1000;p.r+=p.vr*dt/1000;if(p.y>1.08){p.y=-.08;p.x=Math.random()}drawOn(cp,p.im||p.img,(p.x+Math.sin(now/2400+p.sw)*.03)*W,p.y*H,p.s,p.r,.85)}
+  if(built&&moving){
   cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,fx.width,fx.height);
-  if(built){
-    for(const p of PET){if(!RM){p.y+=p.vy*dt/1000;p.r+=p.vr*dt/1000;if(p.y>1.08){p.y=-.08;p.x=Math.random()}}const x=(p.x+Math.sin(now/2400+p.sw)*.03)*W,y=p.y*H;draw(p.img,x,y,p.s,p.r,.85)}
-    if(pe>0)for(const it of CORN){if(it.k=='rose')continue;const q=eOut(seg(P,.25+it.x*.4,1));if(q>0)draw(it.img,it.tx,it.ty,it.ts*(.75+.25*q),it.trot+(RM?0:Math.sin(now/1600+it.ph)*.02),q)}
+    if(pe>0)for(const it of CORN){if(it.k=='rose')continue;const q=eOut(seg(P,.25+it.x*.4,1));if(q>0)draw(it.im||it.img,it.tx,it.ty,it.ts*(.75+.25*q),it.trot,q)}
     const maxD=Math.hypot(W,H),late=[];
     for(const f of FL){
       const q=seg(a,.06+f.dl,.06+f.dl+.45);if(q<=0&&pe<=0)continue;
       const e=eOut(q);
       let x=lerp(giftC.x+f.ox,f.x,e),y=lerp(giftC.y+f.oy,f.y,e),sc=f.s*(.15+.85*e),rot=f.r0+(1-e)*f.sp,al=clamp(q*4);
       if(pe>0){
-        if(f.to){const m=eIO(seg(P,0,.85));const t=f.to;x=lerp(x,t.tx,m);y=lerp(y,t.ty,m);sc=lerp(sc,t.ts,m);rot=lerp(rot,t.trot+(RM?0:Math.sin(now/1600+t.ph)*.02),m);late.push([f.img,x,y,sc,rot,1]);continue}
+        if(f.to){const m=eIO(seg(P,0,.85));const t=f.to;x=lerp(x,t.tx,m);y=lerp(y,t.ty,m);sc=lerp(sc,t.ts,m);rot=lerp(rot,t.trot,m);late.push([f.img,x,y,sc,rot,1]);continue}
         const dx=f.x-tapX,dy=f.y-tapY,dd=Math.hypot(dx,dy)||1,k=clamp(P*1.35-dd/maxD*.45);
         const ek=eIO(k);x+=dx/dd*ek*maxD*.75;y+=dy/dd*ek*maxD*.75;rot+=ek*(f.sp>0?.8:-.8);al*=1-seg(k,.55,1);
       }
@@ -247,40 +257,40 @@ function frame(now){
   const {ew,eh,ecx,ecy,lh}=G;
   const eTop=ecy-eh/2;
   const et=`translate(-50%,-50%) translate(${ecx-W/2}px,${ecy-H/2+(1-ein)*40+out*H*.6}px) rotate(${out*6}deg)`;
-  for(const e of [envB,envF]){e.style.opacity=ein*(1-out);e.style.transform=et}
-  const ft=`rotateX(${fo*180}deg)`;flapB.style.transform=flapF.style.transform=ft;flapF.style.visibility=fo>.5?'hidden':'visible';flapB.style.visibility=fo>.5?'visible':'hidden';
-  seal.style.opacity=1-eSm(seg(b,0,.06));seal.style.transform=`scale(${1-eSm(seg(b,0,.06))*.4})`;
+  for(const e of [envB,envF]){st(e,'opacity',ein*(1-out));e.style.transform=et}
+  const ft=`rotateX(${fo*180}deg)`;st(flapB,'transform',flapF.style.transform=ft);st(flapF,'visibility',fo>.5?'hidden':'visible');st(flapB,'visibility',fo>.5?'visible':'hidden');
+  st(seal,'opacity',1-eSm(seg(b,0,.06)));seal.style.transform=`scale(${1-eSm(seg(b,0,.06))*.4})`;
   const sc0=.86,inY=eTop+eh*.12, upY=eTop-lh*sc0*.55, cY=H/2-lh/2;
   let ly=lerp(inY,upY,rise);ly=lerp(ly,cY,grow);
   const lsc=lerp(sc0,1,grow);
   const cc=seg(s,E1,E1+RP),cOut=eIO(seg(cc,0,.6));
-  letter.style.opacity=(ein>0.01?eSm(seg(b,0,.08)):0)*(1-cOut);
-  letter.style.transform=`translate(-50%,${ly-cOut*H*.22}px) scale(${lsc*(1-cOut*.06)})`;letter.style.transformOrigin='50% 0';
+  st(letter,'opacity',(ein>0.01?eSm(seg(b,0,.08)):0)*(1-cOut));
+  letter.style.transform=`translate(-50%,${ly-cOut*H*.22}px) scale(${lsc*(1-cOut*.06)})`;st(letter,'transformOrigin','50% 0');
   const eBot=ecy+eh/2+(1-ein)*40+out*H*.6;
-  clip.style.height=Math.min(lerp(eBot,H+lh,eSm(out)),H+lh)+'px';
-  l1.forEach((l,i)=>{const t=eOut(seg(b,.58+i*.07,.72+i*.07));l.style.opacity=.06+.94*t;l.style.transform=`translateY(${(1-t)*8}px)`});
+  st(clip,'height',Math.min(lerp(eBot,H+lh,eSm(out)),H+lh)+'px');
+  l1.forEach((l,i)=>{const t=eOut(seg(b,.58+i*.07,.72+i*.07));st(l,'opacity',.06+.94*t);l.style.transform=`translateY(${(1-t)*8}px)`});
   m1.style.setProperty('--hw',(eIO(seg(b,.86,.98))*100)+'%');
   const pt=seg(s,L_END,L_END+PG),pe2=eIO(pt);
-  pg1.style.opacity=1-eSm(seg(pt,0,.6));pg1.style.transform=`translateX(${-pe2*40}px)`;
-  pg2.style.opacity=eSm(seg(pt,.3,1));pg2.style.transform=`translateX(${(1-pe2)*40}px)`;
-  pg2.style.visibility=pt>0?'visible':'hidden';pg1.style.visibility=pt<1?'visible':'hidden';
-  l2.forEach((l,i)=>{const t=eOut(seg(pt,.35+i*.12,.75+i*.12));l.style.opacity=.06+.94*t;l.style.transform=`translateY(${(1-t)*8}px)`});
+  st(pg1,'opacity',1-eSm(seg(pt,0,.6)));pg1.style.transform=`translateX(${-pe2*40}px)`;
+  st(pg2,'opacity',eSm(seg(pt,.3,1)));pg2.style.transform=`translateX(${(1-pe2)*40}px)`;
+  st(pg2,'visibility',pt>0?'visible':'hidden');st(pg1,'visibility',pt<1?'visible':'hidden');
+  l2.forEach((l,i)=>{const t=eOut(seg(pt,.35+i*.12,.75+i*.12));st(l,'opacity',.06+.94*t);l.style.transform=`translateY(${(1-t)*8}px)`});
   m2.style.setProperty('--hw',(eIO(seg(pt,.8,1))*100)+'%');
   const rin=eIO(seg(s,E1+RP*.3,E1+RP)),rOut=eIO(seg(s,E1+RP,E1+RP+CL*.5)),cin=eIO(seg(s,E1+RP+CL*.3,E1+RP+CL));
   const lh2=G.lh2,rh=G.rh2;
   const rTop=clamp(H*.5-rh*.5,90,Math.max(H-rh-24,90));G.rTop=rTop;G.rh=rh;
-  reply.style.opacity=rin*(1-rOut);reply.style.transform=`translate(-50%,${rTop+(1-rin)*90-rOut*70}px)`;reply.style.pointerEvents=step==5&&rin>.6?'auto':'none';
-  if(skipB.classList.contains('fly'))skipB.style.opacity=step==5?rin*(1-rOut):0;
-  luck.style.opacity=cin;
+  st(reply,'opacity',rin*(1-rOut));reply.style.transform=`translate(-50%,${rTop+(1-rin)*90-rOut*70}px)`;st(reply,'pointerEvents',step==5&&rin>.6?'auto':'none');
+  if(skipB.classList.contains('fly'))st(skipB,'opacity',step==5?rin*(1-rOut):0);
+  st(luck,'opacity',cin);
   luck.style.transform=`translateY(${(H-lh2)/2-10+(1-cin)*70}px)`;
   clover.style.transform=`rotate(${(1-cin)*-35}deg) scale(${.55+.45*cin})`;
   let hx='',hy=0;
   if(step==2){hx='Дугтуйг дарж нээгээрэй';hy=ecy+eh/2+26}
   else if(step==4){hx='Дарж үргэлжлүүлээрэй';hy=Math.min(cY+lh+22,H-50)}
   if(hx&&nht.textContent!=hx)nht.textContent=hx;
-  nh.style.top=hy+'px';
+  st(nh,'top',hy+'px');
   const hv=step==2?eSm(seg(P,.85,1)):1;
-  nh.style.opacity=hx&&!tw?hv:0;
+  st(nh,'opacity',hx&&!tw?hv:0);
   requestAnimationFrame(frame);
 }
 const stage=$('#stage');let sx=0,sy=0,lastWheel=0;
