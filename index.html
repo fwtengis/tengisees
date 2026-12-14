@@ -117,6 +117,9 @@ mark{background:linear-gradient(transparent 56%,rgba(214,70,106,.38) 56%,rgba(21
 #reply textarea{display:block;width:100%;height:0;padding:0 12px;opacity:0;transition:height .9s cubic-bezier(.2,.8,.2,1),opacity .9s,padding .9s;resize:none;border:0;border-radius:3px;padding:12px;background:rgba(255,248,235,.55);box-shadow:inset 0 1px 3px rgba(60,30,10,.25);font:22px/1.3 Caveat,cursive;color:#3a2414;outline:none}
 #reply textarea:focus{box-shadow:inset 0 1px 3px rgba(60,30,10,.25),0 0 0 2px rgba(138,42,58,.5)}
 #reply.open textarea{height:130px;padding:12px;opacity:1}
+#reply input{display:block;width:100%;height:0;margin:0;padding:0 12px;opacity:0;border:0;border-radius:3px;background:rgba(255,248,235,.55);box-shadow:inset 0 1px 3px rgba(60,30,10,.25);font:21px Caveat,cursive;color:#3a2414;outline:none;transition:height .9s cubic-bezier(.2,.8,.2,1),opacity .9s,margin .9s}
+#reply.open input{height:44px;opacity:1;margin-bottom:8px}
+#reply #send{background:#5c1320;color:#fff3ec}#reply #send:disabled{opacity:.6}
 #reply .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 #reply #send{display:none}#reply.open #send{display:inline-flex}#reply.open #write{display:none}
 #reply a,#reply button{flex:1 1 auto;min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:999px;font:600 14.5px Manrope,sans-serif;text-decoration:none;cursor:pointer;border:0;transition:transform .15s}
@@ -130,8 +133,8 @@ mark{background:linear-gradient(transparent 56%,rgba(214,70,106,.38) 56%,rgba(21
 <div id="luck"><div class="halo"><img id="clover" src="f/clover.webp" alt="Дөрвөн навчит хошоонгор"></div><p id="luckT"></p></div>
 <form id="reply" onsubmit="return false">
   <h3>Тэнгист захидал бичих</h3>
-  <textarea id="msg" aria-label="Тэнгист бичих захидал"></textarea>
-  <div class="row"><button type="button" id="write">Захидал бичих</button><a id="send" href="sms:89038203">Илгээх</a></div>
+  <input id="nm" aria-label="Нэр" placeholder="Нэрээ бичээрэй" autocomplete="name"><textarea id="msg" aria-label="Тэнгист бичих захидал"></textarea>
+  <div class="row"><button type="button" id="write">Захидал бичих</button><button type="button" id="send">Илгээх</button></div>
   <button type="button" id="skip">алгасах</button>
 </form>
 </div>
@@ -305,13 +308,18 @@ addEventListener('wheel',e=>{const t=performance.now();if(t-lastWheel<700||Math.
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#reply'))return;if(['Enter',' ','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();next(W/2,H/2)}else if(['ArrowLeft','ArrowUp','Backspace'].includes(e.key)){e.preventDefault();back()}});
 addEventListener('resize',()=>{if(innerWidth===W&&step>=5){H=innerHeight;placeLetter();return}size()});
 reply.style.background=getComputedStyle(letter).background;reply.style.boxShadow=getComputedStyle(letter).boxShadow;
-msg.addEventListener('input',()=>{send.href='sms:89038203?&body='+encodeURIComponent(msg.value)});
 const finish=(img,text)=>{clover.src=img;clover.alt=img.includes('3')?'Гурван навчит хошоонгор':'Дөрвөн навчит хошоонгор';luckT.textContent=text;placeLetter();goTo(6)};
 $('#write').addEventListener('click',()=>{reply.classList.add('open');setTimeout(()=>msg.focus(),350);setTimeout(placeLetter,950)});
-send.addEventListener('click',e=>{
-  if(!msg.value.trim()){e.preventDefault();reply.classList.remove('shake');void reply.offsetWidth;reply.classList.add('shake');msg.focus();return}
-  try{navigator.clipboard.writeText(msg.value)}catch(err){}
-  msg.blur();setTimeout(()=>finish('f/clover.webp','Захидал бичсэнд баярлалаа, үүнийг чамд л гээд өгье, нууц шүү 🤭🍀'),500);
+const nm=$('#nm');
+send.addEventListener('click',async()=>{
+  if(!msg.value.trim()){reply.classList.remove('shake');void reply.offsetWidth;reply.classList.add('shake');msg.focus();return}
+  if(send.disabled)return;send.disabled=true;send.textContent='Илгээж байна…';
+  try{
+    const r=await fetch('https://formsubmit.co/ajax/pandatengis@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({'Нэр':nm.value.trim()||'(нэргүй)','Захидал':msg.value.trim(),_subject:'💌 Тэнгисээс сайтаас шинэ захидал'+(nm.value.trim()?' — '+nm.value.trim():''),_template:'box',_captcha:'false'})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||String(j.success)==='false')throw new Error(j.message||'fail');
+    msg.blur();nm.blur();finish('f/clover.webp','Захидал бичсэнд баярлалаа, үүнийг чамд л гээд өгье, нууц шүү 🤭🍀');
+  }catch(err){send.disabled=false;send.textContent='Дахин илгээх'}
 });
 skipB.addEventListener('click',()=>{
   skips++;buzz(12);
